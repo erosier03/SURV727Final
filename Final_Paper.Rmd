@@ -21,7 +21,7 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
                       fig.align = "center", fig.pos = "H", out.width = "85%")
 library(tidyverse)
 
-# Figures are made by Analysis_2_Final.Rmd and saved in figures_final/
+# Figures are made by 727_Analysis_Final.Rmd and saved in figures_final/
 # (Figure 1, the flowchart, is saved there as an image)
 figures <- c("figures_final/Figure1_data_flowchart.png",
              "figures_final/Figure2_policy_gap.png",
@@ -31,7 +31,7 @@ figures <- c("figures_final/Figure1_data_flowchart.png",
              "figures_final/Figure6_oppositional_titles.png")
 missing <- figures[!file.exists(figures)]
 if (length(missing) > 0) {
-  stop("Knit Analysis_2_Final.Rmd first. Missing: ", paste(missing, collapse = ", "))
+  stop("Knit 727_Analysis_Final.Rmd first. Missing: ", paste(missing, collapse = ", "))
 }
 ```
 
