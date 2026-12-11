@@ -1,0 +1,7 @@
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/
+data/raw/
+backup/
+.DS_Store
