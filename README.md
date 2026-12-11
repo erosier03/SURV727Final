@@ -1,4 +1,4 @@
-# Two Parties, Two Agendas: What Congress Works On, 2017–2024
+# Two Parties, Two Agendas: What Congress Works On, 2017–2024 
 
 Josh Cohn and Ethan Rosier, SURV 727 Final Project
 
