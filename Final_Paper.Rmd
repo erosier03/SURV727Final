@@ -1,0 +1,245 @@
+---
+output:
+  pdf_document:
+    number_sections: false
+    fig_caption: true
+fontsize: 12pt
+geometry: margin=1in
+fontfamily: mathptmx
+linestretch: 1.15
+header-includes:
+  - \usepackage{float}
+  - \usepackage{booktabs}
+  - \usepackage{caption}
+  - \captionsetup[figure]{labelfont=bf, textfont=it, labelsep=period, justification=raggedright, singlelinecheck=false}
+  - \captionsetup[table]{labelfont=bf, textfont=it, justification=raggedright, singlelinecheck=false, labelsep=newline}
+---
+
+```{r setup, include = FALSE}
+# No code in the PDF; figures stay where they are placed in the text
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.align = "center", fig.pos = "H", out.width = "85%")
+library(tidyverse)
+
+# Figures are made by Analysis_2_Final.Rmd and saved in figures_final/
+# (Figure 1, the flowchart, is saved there as an image)
+figures <- c("figures_final/Figure1_data_flowchart.png",
+             "figures_final/Figure2_policy_gap.png",
+             "figures_final/Figure3_topics_by_party.png",
+             "figures_final/Figure4_title_phrases.png",
+             "figures_final/Figure5_law_rates.png",
+             "figures_final/Figure6_oppositional_titles.png")
+missing <- figures[!file.exists(figures)]
+if (length(missing) > 0) {
+  stop("Knit Analysis_2_Final.Rmd first. Missing: ", paste(missing, collapse = ", "))
+}
+```
+
+\begin{titlepage}
+\centering
+\vspace*{2.5in}
+{\bfseries Two Parties, Two Agendas: What Congress Works On, 2017–2024\par}
+\vspace{1\baselineskip}
+Josh Cohn and Ethan Rosier\par
+\vspace{1\baselineskip}
+Applied Political Analytics, University of Maryland\par
+SURV 727: Fundamentals of Computing and Data Display\par
+Chris Dharma\par
+December 14, 2026\par
+\end{titlepage}
+
+[Link to GitHub](https://github.com/erosier03/SURV727Final)
+
+# Introduction
+
+Over the course of each year, members of Congress introduce thousands of pieces of legislation (bills), but very few gain any attention or relevancy, and only 2.4% of them end up becoming law. While most of these bills go under the radar and don't end up coming to fruition, they are still interesting to analyze, as they can signal priorities and give us insight into the thinking of the two parties and our representatives in Congress.
+
+This led to our research question: How do Democrats' and Republicans' legislative priorities differ, and does majority status change how they legislate?
+
+Within this question, we had three primary aims heading into our analysis:
+
+1)  Compare the policy areas and topics of Democratic and Republican bills.
+2)  Compare the language each party uses in bill titles.
+3)  Examine how election years and majority status relate to bill framing and to which bills become law.
+
+In this paper, we will delve into all three, outlining the steps we took to gather, clean, and analyze the data, and finally, determining what we can conclude from this study.
+
+# Methods
+
+## Data
+
+Using the Congress.gov API from the Library of Congress, we pulled data on all bills introduced in the 115th through 118th Congresses (2017–2024). There were three main collection steps. First, we pulled every member of each Congress, along with their party and state. Next, we pulled each member's sponsored bills, including the title, introduction date, policy area, and latest action. Finally, we pulled summaries written by the Congressional Research Service (CRS) for a random sample of 20,000 bills.
+
+The Congress.gov API has a limit of 5,000 requests per hour. To stay under this limit, we throttled our requests to about 4,500 per hour. Collecting the summaries for the 20,000 sampled bills took about four hours.
+
+To focus on differences between the two major parties, we excluded the 590 bills sponsored by Independents and minor-party members. We also kept only House bills (H.R.) and Senate bills (S.), excluding resolutions. Using dplyr, we joined each bill to its sponsor's party and added the majority party for each chamber in each Congress.
+
+**Figure 1** below shows the data we collected and the cleaning we did for our analysis.
+
+```{r figure-1, fig.cap = "Inclusion and exclusion of bills and CRS summaries.", out.width = "100%"}
+knitr::include_graphics("figures_final/Figure1_data_flowchart.png")
+```
+
+## Statistical Analysis
+
+**Aim 1:**
+
+For Aim 1, we calculated the share of each party's bills in each CRS policy area among areas that had at least 100 bills. The gap calculated is Democratic share minus Republican share in percentage points. We display the relationship and differences in Figure 2 below, the diverging bar chart.
+
+We also used LDA on the CRS summaries, using quanteda and seededlda. To clean the data, we removed punctuation, numbers, symbols, and stop words. We also chose to remove common legislative words such as "act," "amend," and "federal." Furthermore, we dropped summaries with ten or fewer words. To choose the number of topics, we tried 5, 10, 15, 20, 25, and 30 topics, then compared the divergence and perplexity graphs. We settled on k = 20 because the divergence leveled off and the topics were easy to interpret. In Figure 3, we show our comparison for each party's average topic share.
+
+**Aim 2:**
+
+Moving to our second aim, we split titles into words using tidytext. Once again, we removed stop words, legislative words, and other short words. Next, we stemmed words so words like "veteran" and "veterans" counted as one word in our analysis. We paired each word with the next word in the title to make two-word phrases. For example, "Department of Agriculture" became "department agriculture." We then counted how often each party used each phrase and compared them with a log ratio of each party's relative frequency.
+
+We only kept phrases used at least 25 times by at least 10 different sponsors, so no single member introducing the same bill over and over would drive the results. For example, one member, Rep. Andy Biggs (R-AZ), introduced 520 nearly identical funding limitation bills in 2023.
+
+**Aim 3:**
+
+We wanted to know if election years shape policy priorities and if that is shown through policy areas. Election year bills were defined as bills introduced in even-numbered years (the second session of each congress). For each party, we compared the share of bills in each policy area in election years versus non-election years. Furthermore, we coded a bill title as being oppositional if it contained a word such as "stop," "prohibit," etc. The goal of capturing oppositional bills was to find titles that were framed as undoing or stopping something.
+
+Majority status was coded based on whether the sponsor's party held the majority in their chamber during that Congress. We ran linear probability models for oppositional titles and bills becoming law, including variables like Republican sponsor, minority party, election year, Senate bill, and each congress.
+
+# Results
+
+## Aim 1: Policy priorities by party
+
+**Figure 2** compares the bill breakdown by party. This figure shows us that parties concentrate their legislative attention in different areas.
+
+Each bar represents the Democratic share minus the Republican share of bills in a given policy area (in percentage points).
+
+```{r figure-2, fig.cap = "Difference between parties in the share of bills in each policy area.", out.width = "80%"}
+knitr::include_graphics("figures_final/Figure2_policy_gap.png")
+```
+
+Democrats lead in domestic social and economic areas, such as health (+2.4 percentage points, compared to Republicans), education (+2.3), housing (+1.4), and labor (+1.4). Meanwhile, Republicans lead in international affairs (+3.1), immigration (+1.3), and finance (+1.2).
+
+The largest gap, international affairs, is around 3 points in the Republican direction, and it shows how much this chunk of the Republican platform has translated to which bills they put forward.
+
+However, the gaps are relatively modest overall, with most policy areas differing by less than 2 points between parties. Even health, where Democrats hold a 2.4 point lead, presents a gap but not necessarily an overwhelming one.
+
+Next, we used topic modeling to determine each party's priorities.
+
+**Figure 3** compares the average share of each party's bills that falls in each topic from the topic model.
+
+```{r figure-3, fig.cap = "Difference in average topic share between Democratic and Republican bills."}
+knitr::include_graphics("figures_final/Figure3_topics_by_party.png")
+```
+
+We found that Democratic bills have a higher average share in topics on education, school and students (topic 11), health, services and care (topic 13), and assistance, grant and grants (topic 9).
+
+Meanwhile, Republican bills have higher shares in topics on foreign, president and international (topic 5), agency, appropriations and commission (topic 15), and security, DHS and individual.
+
+## Aim 2: Distinctive language in bill titles
+
+Moving to our second aim, we dove into the titles of each bill.
+
+This brings us to **Figure 4**, which shows the two-word phrases most associated with each party's bill title, measured by how often each party uses them (relative to the other).
+
+```{r figure-4, fig.cap = "Two-word phrases most associated with each party's bill titles."}
+knitr::include_graphics("figures_final/Figure4_title_phrases.png")
+```
+
+Phrases more common in Democratic titles include gun violence, environmental justice, debt collection, price gouging, school meals, and health equity.
+
+Meanwhile, phrases more common in Republican titles include chinese communist, communist party, endangered species, protecting life, sanctuary cities, and taxpayer funding.
+
+Phrases seen equally on both sides, such as john lewis and street northwest, often refer to names or places rather than policy topics.
+
+## Aim 3: Election Years and Majority Status
+
+Moving on to our third aim, we wanted to examine how election years (and non-election years) as well as if being in the majority or not played a role in bills becoming law. **Figure 5** shows that Republicans were slightly more successful at getting bills signed into law in the majority (3.5% vs 2.3%). In the minority, this difference was slightly less (0.3 percentage points in favor of Republicans).
+
+```{r figure-5, fig.cap = "Share of bills that became law by party and majority status.", out.width = "75%"}
+knitr::include_graphics("figures_final/Figure5_law_rates.png")
+```
+
+It is important to note the overall low rates of bills becoming laws. This reflects the politics and challenges associated with transforming an idea into law.
+
+Does being in the minority lead to more bills framed in a negative tone? **Figure 6** displays the relationship between being in the minority and majority, and what share of bill titles are framed as opposition.
+
+```{r figure-6, fig.cap = "Share of oppositional titles by party and majority status.", out.width = "75%"}
+knitr::include_graphics("figures_final/Figure6_oppositional_titles.png")
+```
+
+We found when Republicans are in the minority and majority, they produce more bills with titles framed as opposition. 5% of bills Republicans introduced in the minority were framed as opposition, compared to just 3.6% of Democratic bills.
+
+**Table 1** below shows the linear probability model predicting whether a bill will become a law. Most notably, bills introduced in an election year were 0.8 points less likely to become laws. Bills introduced by the minority party were 1.06 points less likely to become law.
+
+```{r table-1}
+# Table 1 is calculated here from the data, so it always matches the analysis
+bills <- readRDS("data/bills.rds")
+
+majority_control <- tribble(
+  ~congress, ~chamber, ~majority_party,
+  115, "House",  "R",
+  115, "Senate", "R",
+  116, "House",  "D",
+  116, "Senate", "R",
+  117, "House",  "D",
+  117, "Senate", "D",
+  118, "House",  "R",
+  118, "Senate", "D"
+)
+
+bills_dr <- bills %>%
+  filter(party %in% c("D", "R"),
+         introduced_date <= as.Date("2024-12-31")) %>%
+  left_join(majority_control, by = c("congress", "chamber")) %>%
+  mutate(majority = if_else(party == majority_party, "Majority", "Minority"),
+         party    = factor(party, levels = c("D", "R")))
+
+law_lm <- lm(became_law * 100 ~ party + majority + chamber + election_year +
+               factor(congress),
+             data = bills_dr)
+
+term_names <- c("(Intercept)"         = "Intercept",
+                "partyR"              = "Republican sponsor",
+                "majorityMinority"    = "Minority party",
+                "chamberSenate"       = "Senate bill",
+                "election_year"       = "Election year",
+                "factor(congress)116" = "116th Congress",
+                "factor(congress)117" = "117th Congress",
+                "factor(congress)118" = "118th Congress")
+
+law_ci <- confint(law_lm)
+law_p  <- summary(law_lm)$coefficients[, 4]
+
+table1 <- data.frame(
+  Predictor = unname(term_names[names(coef(law_lm))]),
+  Estimate  = sprintf("%.3f", coef(law_lm)),
+  Lower     = sprintf("%.3f", law_ci[, 1]),
+  Upper     = sprintf("%.3f", law_ci[, 2]),
+  p         = ifelse(law_p < .001, "< .001", sub("^0", "", sprintf("%.3f", law_p)))
+)
+
+knitr::kable(table1, format = "latex", booktabs = TRUE, row.names = FALSE, linesep = "",
+             align = "lrrrr",
+             col.names = c("Predictor", "Estimate", "Lower", "Upper", "\\textit{p}"),
+             escape = FALSE,
+             caption = "Linear Probability Model Predicting Whether a Bill Became Law") |>
+  sub("\\\\toprule", "\\\\toprule\n & & \\\\multicolumn{2}{c}{95\\\\% CI} & \\\\\\\\\n\\\\cmidrule(lr){3-4}", x = _) |>
+  sub("\\\\begin\\{table\\}", "\\\\begin{table}[H]", x = _) |>
+  knitr::asis_output()
+```
+
+\begingroup\small
+
+\textit{Note.} Coefficients are percentage-point changes in the probability that a bill became law. Reference groups: Democratic sponsor, majority party, House, non-election year, 115th Congress. \textit{N} = `r format(nobs(law_lm), big.mark = ",")` bills. \endgroup
+
+# Discussion
+
+This takes us to the "So what?" or "Why does this matter?" portion of our study. What can and can't we say based on our results?
+
+It is clear that the two parties overlap heavily in terms of broad policy areas of bills proposed, but their wordings still differ significantly. Thus, in terms of determining priorities, it is important to look at how bills are framed rather than simply which categories they fall into.
+
+We also gained some insight into how a party's position of power (or lack thereof) impacts what bills are put forward. The minority party tends to use bills more in opposition to an action, while the majority party's bills are more likely to pass.
+
+However, there are also some limitations to what we can definitively say from our results.
+
+1)  In our data, we analyzed all introduced bills, but there is a distinction between bills that are introduced and bills that are actually passed. We measured the former, which often includes a lot of bills that are meant to send a message rather than actually impact policy.
+2)  CRS staff assigned one policy area per bill, rather than the sponsors, so there is less input from congressional members in terms of identifying their priorities.
+3)  Summaries are a random sample and are particularly sparse for the 118th Congress.
+4)  Our LDA results depend on the choice of k, so a different k may lead to changes in results.
+5)  The oppositional measure is a simple word list, rather than a true judgment about what a bill does. The code simply flags a title as "oppositional" if it contains one of these words: stop, prohibit, prohibiting, block, end, ending, ban, banning, repeal, repealing, halt, nullify, rescind, or defund.
+6)  The law model is a simple linear model which can help us with description, but can't determine causal relationships.
