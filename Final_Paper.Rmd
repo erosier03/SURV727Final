@@ -243,3 +243,7 @@ However, there are also some limitations to what we can definitively say from ou
 4)  Our LDA results depend on the choice of k, so a different k may lead to changes in results.
 5)  The oppositional measure is a simple word list, rather than a true judgment about what a bill does. The code simply flags a title as "oppositional" if it contains one of these words: stop, prohibit, prohibiting, block, end, ending, ban, banning, repeal, repealing, halt, nullify, rescind, or defund.
 6)  The law model is a simple linear model which can help us with description, but can't determine causal relationships.
+
+# References
+
+Library of Congress. (n.d.). *Congress.gov API* (Version 3) [Application programming interface]. Retrieved December 14, 2026, from https://api.congress.gov/
